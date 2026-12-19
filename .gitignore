@@ -1,0 +1,16 @@
+.venv/
+data/
+logs/
+*.h5ad
+*.parquet
+*.pt
+__pycache__/
+
+# Produced by the pipeline, reported in the write-up: regenerate, don't commit.
+results/
+figures/
+REPORT.pdf
+
+results_smoke/
+figures_smoke/
+logs_smoke/
