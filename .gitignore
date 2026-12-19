@@ -10,9 +10,10 @@ __pycache__/
 results/
 figures/
 
-# The write-up itself is kept out of the code repository.
+# The write-up and its typesetter are kept out of the code repository.
 REPORT.md
 REPORT.pdf
+scripts/make_report_pdf.py
 
 results_smoke/
 figures_smoke/

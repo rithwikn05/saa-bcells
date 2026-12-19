@@ -51,7 +51,7 @@ pip install numpy==2.4.6 scipy==1.16.3 pandas==2.3.3 statsmodels==0.15.0 \
             scikit-learn==1.7.2 pynndescent==0.5.13 umap-learn==0.5.7 \
             scanpy==1.11.5 anndata==0.12.19 leidenalg==0.12.0 scvi-tools==1.4.2 \
             celltypist==1.7.1 pydeseq2==0.5.4 liana==1.10.0 edlib==1.3.9.post1 \
-            matplotlib==3.11.2 seaborn openpyxl==3.1.5 markdown pillow
+            matplotlib==3.11.2 seaborn openpyxl==3.1.5
 ```
 
 The `scikit-learn`, `pynndescent` and `umap-learn` pins matter: newer versions return scipy
