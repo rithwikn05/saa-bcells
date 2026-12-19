@@ -1,33 +1,20 @@
-"""Aim 1/2 abundance and expression tests on mature B states.
-
-Milo (neighbourhood differential abundance) is run on two latent spaces, as the reviewer
-suggested: the scVI latent and MrVI's sample-unaware latent u. Pseudobulk DESeq2 per state.
-The same four designs are used throughout:
-  T1 SAA baseline vs HD                         ~ SAA                          (24 samples)
-  T2 post vs pre, paired                        ~ patient + post               (18 patients)
-  T3 post-pre change, good vs poor responders   ~ patient + post + post:good   (16 patients)
-  T4 baseline, good vs poor responders          ~ good                         (16 samples)
-Post = 6M where available, else 3M (UPN6, UPN15). T2's main effect may carry a library-batch
-shift (see 07_mrvi.py); T1 and T3 cannot be produced by it.
-
-Outputs: results/milo/*.csv, results/pseudobulk/*.csv, figures/milo_*.png
-"""
+"""Aim 1/2 abundance and expression tests on mature B states."""
 import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
-import scipy.sparse as sp  # noqa: E402
-from pydeseq2.dds import DeseqDataSet  # noqa: E402
-from pydeseq2.ds import DeseqStats  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
+import scipy.sparse as sp
+from pydeseq2.dds import DeseqDataSet
+from pydeseq2.ds import DeseqStats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RES, load_sample_meta  # noqa: E402
-from milo import annotate_nhoods, count_nhoods, make_nhoods, spatial_fdr, test_nhoods  # noqa: E402
+from common import FIG, PROC, RES, load_sample_meta
+from milo import annotate_nhoods, count_nhoods, make_nhoods, spatial_fdr, test_nhoods
 
 OUT_M = RES / "milo"
 OUT_P = RES / "pseudobulk"

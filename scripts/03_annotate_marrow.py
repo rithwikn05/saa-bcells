@@ -1,10 +1,4 @@
-"""Whole-marrow annotation: doublets, CellTypist reference mapping, scVI integration,
-clustering, cluster-level majority vote to a coarse lineage, B-lineage gate with BCR.
-
-Input:  data/processed/bm_raw_qc.h5ad, results/bcr/bcr_cells.parquet
-Output: data/processed/bm_annotated.h5ad   (counts in X, scVI latent, UMAP, labels)
-        results/annotation/*.csv, figures/marrow_*.png
-"""
+"""Whole-marrow annotation: doublets, CellTypist, scVI, clusters, a lineage vote per cluster."""
 import os
 import sys
 from pathlib import Path
@@ -12,15 +6,15 @@ from pathlib import Path
 import celltypist
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
-import scvi  # noqa: E402
-import torch  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
+import scvi
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RES, hvg  # noqa: E402
+from common import FIG, PROC, RES, hvg
 
 OUT = RES / ("annotation_smoke" if os.environ.get("SMOKE") else "annotation")
 OUT.mkdir(parents=True, exist_ok=True)
@@ -59,11 +53,9 @@ def main():
     tag = "_smoke" if smoke else ""
     print(adata, flush=True)
 
-    # 1. doublets, per sample
     print("scrublet", flush=True)
     sc.pp.scrublet(adata, batch_key="library", n_prin_comps=30, random_state=0)
 
-    # 2. CellTypist per sample (keeps the normalized copy small)
     print("celltypist", flush=True)
     celltypist.models.download_models(model=["Immune_All_Low.pkl", "Immune_All_High.pkl"], force_update=False)
     low_m = celltypist.models.Model.load("Immune_All_Low.pkl")
@@ -84,7 +76,6 @@ def main():
     adata.obs["ct_low_conf"] = conf_low.values
     adata.obs["ct_high"] = lab_high.values
 
-    # 3. scVI on all cells
     print("scvi", flush=True)
     adata.layers["counts"] = adata.X
     hvg(adata, 3000, layer="counts", batch_key="sample")
@@ -98,14 +89,12 @@ def main():
     del hv, model
     del adata.layers["counts"]
 
-    # 4. graph, clusters, UMAP
     print("neighbors", flush=True)
     sc.pp.neighbors(adata, use_rep="X_scVI", n_neighbors=15, random_state=0)
     sc.tl.leiden(adata, resolution=3.0, key_added="leiden_fine", flavor="igraph", n_iterations=2, random_state=0)
     print("umap", flush=True)
     sc.tl.umap(adata, random_state=0, min_dist=0.3)
 
-    # 5. majority vote of the CellTypist label inside each fine cluster
     adata.obs["lineage_cell"] = [lineage_of(lbl) for lbl in adata.obs["ct_low"]]
     tab = pd.crosstab(adata.obs["leiden_fine"], adata.obs["ct_low"])
     vote = tab.idxmax(axis=1)
@@ -117,7 +106,6 @@ def main():
     summ["lineage"] = summ.vote.map(lineage_of)
     summ.sort_values("lineage").to_csv(OUT / "fine_cluster_votes.csv")
 
-    # 6. BCR presence per cell
     bcr = pd.read_parquet(RES / "bcr" / "bcr_cells.parquet")
     bcr.index = bcr["sample"] + "_" + bcr["barcode"]
     adata.obs["has_bcr"] = adata.obs_names.isin(bcr.index)
@@ -137,7 +125,6 @@ def main():
     adata.write_h5ad(PROC / f"bm_annotated{tag}.h5ad", compression="lzf")
     print("written", adata.shape, flush=True)
 
-    # figures
     try:
         rng = np.random.default_rng(0)
         sub = adata[rng.choice(adata.n_obs, min(200_000, adata.n_obs), replace=False)].copy()

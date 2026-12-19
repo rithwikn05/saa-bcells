@@ -1,45 +1,23 @@
-"""MrVI on mature B and plasma cells.
-
-Design (the reviewer asked us to make this explicit):
-  sample_key = patient x timepoint (UPN<n>_baseline / _3M / _6M, HD1-4): 44 samples. The two UPN4
-               baseline libraries are one biological sample and share a sample id.
-  batch_key  = none. A nuisance covariate must be coarser than the sample. The only candidate
-               (GEO/Supp Data 4 name every baseline and HD library 'GEM' and every post library
-               'GEX', consistent with 10x 5' v1 vs v1.1) is perfectly confounded with timepoint,
-               so declaring it as batch would erase the treatment effect we want to measure. We
-               instead lean on contrasts that such a batch cannot fake: SAA baseline vs HD (same
-               batch), and the post-minus-pre change compared between response groups (a batch
-               shift common to every post sample cancels).
-  covariates (sample level, used only after training): condition, phase, response_group, group.
-
-Analyses
-  1. counterfactual sample distances per B state and overall; hierarchical clustering; do samples
-     group by disease vs control, pre vs post, response, or patient? (permutation tests)
-  2. differential abundance from MrVI's per-sample aggregate posteriors, paired within patient
-  3. differential expression: per-cell regression of counterfactual shifts on sample covariates
-  4. the sample-unaware latent u: clusters on u vs scVI states (feeds Milo in 06)
-Outputs: results/mrvi/*, figures/mrvi_*.png, data/processed/bmature_mrvi.h5ad
-"""
+"""MrVI on mature B and plasma cells."""
 import sys
-from itertools import combinations
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
-import scvi  # noqa: E402
-import seaborn as sns  # noqa: E402
-import torch  # noqa: E402
-from scipy.cluster.hierarchy import fcluster, linkage  # noqa: E402
-from scipy.spatial.distance import squareform  # noqa: E402
-from sklearn.metrics import adjusted_rand_score  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
+import scvi
+import seaborn as sns
+import torch
+from scipy.cluster.hierarchy import fcluster, linkage
+from scipy.spatial.distance import squareform
+from sklearn.metrics import adjusted_rand_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RES, SMOKE, load_sample_meta  # noqa: E402
-from stats_utils import bh  # noqa: E402
+from common import FIG, PROC, RES, SMOKE, load_sample_meta, pcoa
+from stats_utils import bh
 
 OUT = RES / "mrvi"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -50,7 +28,6 @@ GROUP_COLORS = {"HD": "#2ca02c", "pre_good": "#9ecae1", "post_good": "#08519c", 
                 "post_poor": "#a50f15", "pre_NA": "#d9d9d9", "post_NA": "#737373"}
 
 
-# ---------------------------------------------------------------- distance-matrix statistics
 def pseudo_f(D, labels):
     """PERMANOVA pseudo-F for a square distance matrix and a label vector."""
     labels = np.asarray(labels)
@@ -166,17 +143,6 @@ def plot_distance(D, info, title, path):
     plt.close("all")
 
 
-def pcoa(D, k=2):
-    """Classical multidimensional scaling of a distance matrix; returns coordinates and the
-    share of positive eigenvalue mass on each axis."""
-    n = D.shape[0]
-    J = np.eye(n) - 1.0 / n
-    B = -0.5 * J @ (D ** 2) @ J
-    w, v = np.linalg.eigh(B)
-    order = np.argsort(w)[::-1][:k]
-    return v[:, order] * np.sqrt(np.maximum(w[order], 0)), w[order] / w[w > 0].sum()
-
-
 def plot_pcoa_grid(Ds, info, path):
     """One panel per distance matrix: samples in PCoA space, coloured by group, each patient's
     baseline joined to its post-treatment sample(s)."""
@@ -216,7 +182,6 @@ def plot_pcoa_grid(Ds, info, path):
     plt.close(fig)
 
 
-# ---------------------------------------------------------------- main
 def main():
     adata = sc.read_h5ad(PROC / "bmature_states.h5ad")
     meta = load_sample_meta()
@@ -246,7 +211,6 @@ def main():
     info["group"] = info["group"].astype(str)
     info.to_csv(OUT / "sample_info.csv")
 
-    # ---- 1. counterfactual sample distances
     hv.obs["all_cells"] = "all"
     hv.obs["all_cells"] = hv.obs["all_cells"].astype("category")
     dists = model.get_local_sample_distances(hv, keep_cell=False, groupby=["state", "all_cells"],
@@ -279,7 +243,6 @@ def main():
     pd.concat(agree_rows).to_csv(OUT / "cluster_agreement.csv", index=False)
     print(tests.round(4).to_string(), flush=True)
 
-    # ---- 2. differential abundance, paired within patient
     da = model.differential_abundance(hv, sample_cov_keys=None, batch_size=256)
     lp = pd.DataFrame(da["log_probs"].values, index=hv.obs_names, columns=list(da["sample"].values))
     pairs = []
@@ -326,7 +289,6 @@ def main():
     shift.groupby(hv.obs["state"].values).mean().to_csv(OUT / "da_shift_state_by_patient.csv")
     print(da_tab.round(3).to_string(), flush=True)
 
-    # ---- 3. differential expression from counterfactual shifts
     covs = info.copy()
     covs["SAA"] = (covs.condition == "SAA").astype(float)
     covs["post"] = (covs.phase == "post").astype(float)
@@ -368,7 +330,6 @@ def main():
         pd.concat(rows).to_csv(OUT / f"de_lfc_by_state_{name}_{cov_target}.csv", index=False)
         del res, L
 
-    # ---- 4. clusters on the sample-unaware latent u vs scVI-based states
     sc.pp.neighbors(hv, use_rep="X_mrvi_u", n_neighbors=20, key_added="u", random_state=0)
     sc.tl.leiden(hv, resolution=1.0, neighbors_key="u", key_added="leiden_u", flavor="igraph",
                  n_iterations=2, random_state=0)

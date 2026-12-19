@@ -1,26 +1,4 @@
-"""Typeset REPORT.md as a PDF, in the layout of a Nature research paper.
-
-    .venv/Scripts/python scripts/make_report_pdf.py [--style nature|plain] [--open]
-
-REPORT.md is the single source of text and is never edited: every sentence, number and table
-cell in the PDF comes from it verbatim. This script only decides how they are laid out.
-
-What the "nature" style does, following Nature Biotechnology (e.g. s41587-021-01001-7):
-  * two justified serif columns on A4, a red banner on every page, a running footer and folio
-  * the summary bullets set as one bold abstract paragraph across the full page width
-  * "Results" and "Discussion" dividers, the report's own H2 and H3 headings turned into bold
-    and italic run-in headings that start their paragraph
-  * bullet lists set as indented paragraphs, one per bullet, since Nature runs no lists in its
-    body text; the sentences are untouched
-  * figures numbered "Fig. N | <the figure's alt text>", spanning both columns, and moved below
-    the first paragraph of their section where one follows, as Nature places them
-  * tables numbered "Table N", taking a heading that sits directly above them as their title
-
-Two wide figures are 1 x 4 panels, which shrink to unreadable labels at page width; they are
-re-flowed to 2 x 2 for print only, into figures/print/. The originals are left alone.
-
-Needs Google Chrome (headless) for the PDF, and the python-markdown and pillow packages.
-"""
+"""Typeset REPORT.md as a PDF, in the layout of a Nature research paper."""
 import argparse
 import html
 import pathlib
@@ -59,7 +37,6 @@ def chrome():
     sys.exit("Chrome not found; it prints the PDF.")
 
 
-# ---------------------------------------------------------------- figure re-flow
 
 
 def _gutters(mask, min_width=6):
@@ -122,7 +99,6 @@ def reflow(name, title_band):
     return out
 
 
-# ---------------------------------------------------------------- markdown -> html
 
 
 def split_front(md):
@@ -294,7 +270,6 @@ def render(style):
                html.escape(title), STYLE[style], head, body)
 
 
-# ---------------------------------------------------------------- styles
 
 PAPER_HEAD = """
 <h1>{title}</h1>

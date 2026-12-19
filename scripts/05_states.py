@@ -1,36 +1,16 @@
-"""Assign mature B states to Leiden clusters (resolution 1.0 on the scVI latent).
-
-Rules are applied per cluster to features computed here from the cells themselves, so they do
-not depend on cluster numbering (a rerun of 04 can renumber clusters):
-  1. top CellTypist label not B and few BCRs                   -> contaminant (dropped)
-  2. >= 15% T/NK labels or mean CD3E >= 1                       -> doublet, B + T/NK (dropped)
-  3. >= 8% erythroid labels or mean HBB >= 5                    -> doublet, B + erythroid (dropped)
-  4. low RNA (median genes < 0.75 x the median over clusters) with a low-confidence or mixed
-     CellTypist call                                            -> Unresolved (kept, not interpreted)
-  5. plasma programme (JCHAIN, MZB1, plasma score)              -> Plasmablast if cycling, else Plasma cell
-  6. interferon score > 1                                       -> IFN-stimulated B
-  7. CellTypist 'Age-associated B' or ITGAX and FCRL5 high      -> Atypical memory (ABC)
-  8. MKI67 high                                                 -> Cycling B
-  9. CellTypist Transitional / Naive / Memory                   -> Transitional / Naive / Memory B
-Memory B cells do not separate by isotype in expression space at any resolution tried, and
-calling isotype from constant-region reads mislabels unswitched cells (ambient IgA/IgG from
-plasma cells), so memory is one state; its class-switched share per sample comes from VDJ.
-OVERRIDES can relabel a cluster by hand, with its reason.
-
-Output: data/processed/bmature_states.h5ad / .parquet, results/bstates/*.csv, figures/bcell_*.png
-"""
+"""Assign mature B states to Leiden clusters (resolution 1.0 on the scVI latent)."""
 import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RES  # noqa: E402
+from common import FIG, PROC, RES
 
 OUT = RES / "bstates"
 KEY = "leiden_1.0"
@@ -138,7 +118,6 @@ def main():
     present = [s for s in STATE_ORDER if s in set(m.obs["state"])] + sorted(set(m.obs["state"]) - set(STATE_ORDER))
     m.obs["state"] = pd.Categorical(m.obs["state"], categories=present)
 
-    # tables
     counts = pd.crosstab(m.obs["sample"], m.obs["state"])
     counts.to_csv(OUT / "state_counts_per_sample.csv")
     counts.div(counts.sum(1), axis=0).to_csv(OUT / "state_fractions_per_sample.csv")

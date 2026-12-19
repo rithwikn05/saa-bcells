@@ -1,26 +1,4 @@
-"""Flag genes in B-cell differential expression that do not report on B-cell programmes.
-
-Marrow droplets carry free mRNA from the cells around them: haemoglobins from erythroid cells,
-granule proteins (MPO, AZU1, DEFA3) from myeloid precursors, GNLY and NKG7 from T and NK cells.
-Its amount tracks the marrow's composition, which differs between SAA and healthy marrow and
-changes as the marrow recovers, so it shows up as "differential expression" in B cells.
-
-A gene is flagged when any of these holds:
-  ambient (ratio)   its mean in some non-B lineage is >= 10x its mean in both mature B and plasma
-                    cells (CP10k, up to 3,000 cells per lineage, doublets excluded)
-  ambient (family)  it belongs to a family made by other marrow cells. Granulocyte precursors are
-                    barely captured as cells in 10x data, so their granule transcripts exist here
-                    mostly as background and the ratio rule cannot see them (DEFA3 is 5.0 CP10k
-                    in myeloid cells and 1.9 in naive B cells)
-  mitochondrial     MT- genes, which follow cell quality
-  immunoglobulin    IG heavy and light chain genes, which follow isotype and V-gene usage (studied
-                    from VDJ in 02 and 08) and ambient plasma-cell Ig
-The flags are joined to the pseudobulk (06) and MrVI (07) results, and the top genes are listed
-again with flagged genes left out.
-
-Output: results/pseudobulk/ambient_gene_flags.csv, pseudobulk_summary_b_intrinsic.csv,
-        results/mrvi/de_top_genes_b_intrinsic.csv
-"""
+"""Flag genes in B-cell differential expression that do not report on B-cell programmes."""
 import sys
 from pathlib import Path
 
@@ -30,7 +8,7 @@ import pandas as pd
 import scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DOUBLET_SCORE_MAX, PROC, RES  # noqa: E402
+from common import DOUBLET_SCORE_MAX, PROC, RES
 
 RATIO = 10.0
 PER_LINEAGE = 3000

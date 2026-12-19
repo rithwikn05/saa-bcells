@@ -1,31 +1,18 @@
-"""Interferon programmes in B states, scored per sample.
-
-The pseudobulk DE (06) for SAA baseline vs healthy donors is led by interferon-γ-inducible genes
-(GBP2, PSMB9, PSME2, UBE2L6, HLA-B). This step tests that as a gene set at the sample level: for
-each state, counts are summed per sample, converted to log CPM, each gene is z-scored across
-samples, and a sample's score is the mean z over the set's genes. The score then goes through the
-same contrasts as everything else (T1 to T4, bootstrap CIs).
-
-Sets (curated, listed below): interferon-γ response (antigen processing, GBPs, STAT1/IRF1),
-type I interferon (ISGs), and an immediate-early / dissociation set as a negative control for
-sample handling, which differs between library batches.
-
-Output: results/pseudobulk/gene_set_scores_per_sample.csv, gene_set_tests.csv, figures/gene_set_scores.png
-"""
+"""Interferon programmes in B states, scored per sample."""
 import sys
 from pathlib import Path
 
 import anndata as ad
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scipy.sparse as sp  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RES, load_sample_meta  # noqa: E402
-from stats_utils import bh, paired, spearman, two_group  # noqa: E402
+from common import FIG, PROC, RES, load_sample_meta
+from stats_utils import bh, paired, spearman, two_group
 
 OUT = RES / "pseudobulk"
 MIN_CELLS = 20

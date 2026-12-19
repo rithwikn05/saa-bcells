@@ -1,24 +1,4 @@
-"""BCR clonal dynamics across timepoints and links between the repertoire and outcome.
-
-Clones are defined per patient across all timepoints (02_bcr.py). For each patient with a
-baseline and a post-treatment sample, each clone is tested for a change in frequency
-(Fisher's exact, BH within the pair) and classified, mirroring Wu et al.'s T-cell categories:
-  expanded    frequency up after IST (FDR < 0.05)
-  contracted  frequency down after IST (FDR < 0.05)
-  persistent  seen at both timepoints, no significant change
-  other       seen at one timepoint only, too small to test
-
-Only droplets that hold a B-lineage cell by expression are counted: developing B cells from the
-B gate (04) and the mature B and plasma cells kept by 05_states (doublet clusters dropped). Cell
-Ranger 2.1.1 also calls VDJ "cells" in droplets with no B cell, whose few Ig molecules come from
-ambient RNA of large plasma-cell clones (median 9 IGH UMIs against about 1,000 in a plasma cell).
-Counting them inflates exactly the largest clones. results/bcr/gate_sensitivity.csv compares the
-main repertoire contrasts with and without the gate.
-
-Outputs (results/bcr/): clone_dynamics_pairs.csv, clone_calls.csv, repertoire_contrasts.csv,
-repertoire_vs_outcome.csv, ighv_baseline_vs_hd.csv, shared_expanded_clones.csv,
-bcr_sample_stats_gex_b.csv, gate_summary.csv, gate_sensitivity.csv
-"""
+"""BCR clonal dynamics across timepoints and links between the repertoire and outcome."""
 import importlib
 import sys
 from pathlib import Path
@@ -27,15 +7,15 @@ import anndata as ad
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from scipy.stats import fisher_exact, pearsonr  # noqa: E402
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+import numpy as np
+import pandas as pd
+from scipy.stats import fisher_exact, pearsonr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RES, SMOKE, load_sample_meta, patient_meta  # noqa: E402
-from stats_utils import bh, paired, spearman, two_group  # noqa: E402
+from common import FIG, PROC, RES, SMOKE, load_sample_meta, patient_meta
+from stats_utils import bh, paired, spearman, two_group
 
 OUT = RES / "bcr"
 FEATURES = ["clonality", "gini", "top_clone_frac", "frac_cells_in_expanded", "frac_switched", "frac_IgM",
@@ -214,7 +194,7 @@ def partial_spearman(x, y, z):
     r = pd.DataFrame({"x": np.asarray(x, float), "y": np.asarray(y, float), "z": np.asarray(z, float)}).dropna().rank()
     if len(r) < 6:
         return np.nan, np.nan
-    res = lambda a, b: a - np.polyval(np.polyfit(b, a, 1), b)  # noqa: E731
+    res = lambda a, b: a - np.polyval(np.polyfit(b, a, 1), b)
     out = pearsonr(res(r.x.values, r.z.values), res(r.y.values, r.z.values))
     return float(out[0]), float(out[1])
 
@@ -253,7 +233,6 @@ def main():
     clonal_usage.to_csv(OUT / "ighv_usage_clonal.csv", index=False)
     print("samples with >=", MIN_BCR_CELLS, "BCR cells:", len(stats))
 
-    # ---- 1. clone tracking
     pairs = pairs_table(meta)
     calls, dyn = clone_dynamics(cells, pairs)
     dyn = dyn.join(pmeta[["resp_3m", "resp_6m", "response_group", "therapeutic_score", "relapse", "evolution"]],
@@ -262,7 +241,6 @@ def main():
     dyn.to_csv(OUT / "clone_dynamics_pairs.csv", index=False)
     print(dyn.round(3).to_string())
 
-    # ---- 2. repertoire contrasts: SAA baseline vs HD, paired pre vs post
     rows = []
     base = stats[stats.timepoint == "baseline"]
     hd = stats[stats.condition == "HD"]
@@ -278,7 +256,6 @@ def main():
     contrasts = pd.DataFrame(rows)
     contrasts.to_csv(OUT / "repertoire_contrasts.csv", index=False)
 
-    # ---- 3. repertoire vs outcome (n = 16 patients with a therapeutic score)
     pre = base.set_index("patient")
     post6 = stats[stats.timepoint == "6M"].set_index("patient")
     dynp = dyn[dyn.post_tp == "6M"].set_index("patient")
@@ -312,7 +289,6 @@ def main():
         outcome.loc[msk, "fdr"] = bh(outcome.loc[msk, pcol].values)
     outcome.to_csv(OUT / "repertoire_vs_outcome.csv", index=False)
 
-    # ---- 4. IGHV usage, SAA baseline vs HD (Tonglin et al. reported IGHV3-7 and IGHV3-33)
     use = pd.read_csv(OUT / "ighv_usage_clonal.csv").pivot_table(index="sample", columns="v_gene",
                                                                   values="freq", fill_value=0)
     use = use.loc[use.index.intersection(stats.index)]
@@ -326,7 +302,6 @@ def main():
     vt["fdr"] = bh(vt.p_mannwhitney.values)
     vt.sort_values("p_mannwhitney").to_csv(OUT / "ighv_baseline_vs_hd.csv", index=False)
 
-    # ---- 4b. what do the new post-IST expansions look like? A response to horse ATG (a foreign
     # protein) would be a primary response: low SHM, IgM/IgG1, peaking early and waning by 6M.
     post_cells = cells.merge(calls[["clone_id", "post", "category", "new_after_ist"]],
                              left_on=["clone_id", "sample"], right_on=["clone_id", "post"])
@@ -363,7 +338,6 @@ def main():
     iso_all.to_csv(OUT / "post_clone_class_isotypes.csv")
     print(iso_all.round(3).to_string())
 
-    # ---- 4c. do the expansions last? Patients sampled at 3M and 6M: are the clones that
     # expanded by 3M still there at 6M, and were the 6M expansions already there at 3M?
     turn = []
     for p_ in sorted(set(calls.loc[calls.post_tp == "3M", "patient"]) & set(calls.loc[calls.post_tp == "6M", "patient"])):
@@ -381,7 +355,6 @@ def main():
         turn.to_csv(OUT / "expansion_turnover_3M_6M.csv", index=False)
         print(turn.round(3).to_string())
 
-    # ---- 5. convergent expanded clones: same IGHV + identical CDR3 aa in >= 2 patients
     exp = calls[calls.category == "expanded"][["clone_id", "patient", "post_tp"]]
     ex_cells = cells.merge(exp[["clone_id"]].drop_duplicates(), on="clone_id")
     ex_cells["key"] = ex_cells.v_gene + "|" + ex_cells.cdr3
@@ -393,7 +366,6 @@ def main():
     sh.to_csv(OUT / "shared_expanded_clones.csv")
     print("convergent expanded clonotypes across patients:", len(sh))
 
-    # ---- figures
     fig, axes = plt.subplots(1, 3, figsize=(18, 5.2))
     d6 = dyn[dyn.post_tp == "6M"].copy()
     col = d6.response_group.map({"good": "#1f77b4", "poor": "#d62728"}).fillna("#7f7f7f")
@@ -432,7 +404,6 @@ def main():
     fig.savefig(FIG / "bcr_dynamics.png", dpi=140)
     plt.close(fig)
 
-    # ---- 6. which B states do expanded clones occupy? (needs 05_states.py output)
     st_path = PROC / "bmature_states.parquet"
     if st_path.exists():
         st = pd.read_parquet(st_path)  # columns include sample, barcode, state

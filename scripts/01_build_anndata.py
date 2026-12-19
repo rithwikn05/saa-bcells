@@ -1,9 +1,4 @@
-"""Build one AnnData from the R-exported CSC binaries, attach sample metadata, run QC.
-
-Input:  data/processed/bm_bin/{p,i,x}.bin, genes.txt, barcodes.txt, dim.txt (from 00_rdata_to_binary.R)
-Output: data/processed/bm_raw_qc.h5ad   raw counts (int32 in float32 CSR), QC-filtered cells
-        results/qc/qc_per_sample.csv
-"""
+"""Build one AnnData from the R-exported CSC binaries, attach sample metadata, run QC."""
 import sys
 from pathlib import Path
 
@@ -13,7 +8,7 @@ import scanpy as sc
 import scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import PROC, RES, load_sample_meta  # noqa: E402
+from common import PROC, RES, load_sample_meta
 
 BIN = PROC / "bm_bin"
 OUT_QC = RES / "qc"

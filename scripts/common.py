@@ -1,9 +1,4 @@
-"""Shared paths and the sample/patient metadata table.
-
-Canonical sample id: UPN<n>_<timepoint>, timepoint in {baseline, 3M, 6M} for patients and
-HD1..HD4 for healthy donors (UPN111-114). GEO titles, BCR/TCR sampleIDs and the GEX barcode
-prefixes all map onto it.
-"""
+"""Shared paths and the sample/patient metadata table."""
 import gzip
 import os
 import re
@@ -175,3 +170,14 @@ def hvg(adata, n_top_genes, layer="counts", batch_key="sample"):
         except ValueError as e:
             print("HVG attempt failed", kw, e, flush=True)
     raise RuntimeError("HVG selection failed")
+
+
+def pcoa(D, k=2):
+    """Classical multidimensional scaling of a distance matrix; returns coordinates and the
+    share of positive eigenvalue mass on each axis."""
+    n = D.shape[0]
+    J = np.eye(n) - 1.0 / n
+    B = -0.5 * J @ (D ** 2) @ J
+    w, v = np.linalg.eigh(B)
+    order = np.argsort(w)[::-1][:k]
+    return v[:, order] * np.sqrt(np.maximum(w[order], 0)), w[order] / w[w > 0].sum()

@@ -1,25 +1,18 @@
-"""B-lineage compartment: gate, separate developing from mature B, integrate mature B + plasma
-cells with scVI, subcluster and annotate states with markers + CellTypist + BCR isotype.
-
-Input:  data/processed/bm_annotated.h5ad, results/bcr/bcr_cells.parquet
-Output: data/processed/bcells.h5ad          (all B-lineage cells, counts in X, labels)
-        data/processed/bmature.h5ad         (mature B + plasma, scVI latent, states)
-        results/bstates/*.csv, figures/bcell_*.png
-"""
+"""Gate the B lineage, split developing from mature B, and subcluster mature B with scVI."""
 import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
-import scvi  # noqa: E402
-import torch  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
+import scvi
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DOUBLET_SCORE_MAX, FIG, PROC, RES, hvg  # noqa: E402
+from common import DOUBLET_SCORE_MAX, FIG, PROC, RES, hvg
 
 OUT = RES / "bstates"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -53,7 +46,6 @@ def main():
     bcr = pd.read_parquet(RES / "bcr" / "bcr_cells.parquet")
     bcr.index = bcr["sample"] + "_" + bcr["barcode"]
 
-    # --- gate: cluster-level B-lineage vote, or a productive BCR in a cell whose own label is B
     gate = adata.obs["lineage"].isin(B_LINEAGES) | (adata.obs["has_bcr"] & adata.obs["lineage_cell"].isin(B_LINEAGES))
     n_before = int(gate.sum())
     gate &= adata.obs["doublet_score"] <= DOUBLET_SCORE_MAX
@@ -65,7 +57,7 @@ def main():
     ln = b.copy()
     sc.pp.normalize_total(ln, target_sum=1e4)
     sc.pp.log1p(ln)
-    expr = lambda g: np.asarray(ln[:, g].X.todense()).ravel() if g in ln.var_names else np.zeros(ln.n_obs)  # noqa: E731
+    expr = lambda g: np.asarray(ln[:, g].X.todense()).ravel() if g in ln.var_names else np.zeros(ln.n_obs)
     # Drop a cell only on positive evidence of another lineage (T: CD3E, myeloid: LYZ, platelet:
     # PPBP) together with no BCR and no B or plasma markers. HBB is not used: ambient haemoglobin
     # RNA from lysed red cells reaches every droplet of a marrow aspirate, so an HBB-high test
@@ -80,7 +72,6 @@ def main():
     b = b[~contam].copy()
     ln = ln[~contam].copy()
 
-    # --- developing vs mature, by the per-cell CellTypist label inside the gate
     b.obs["compartment"] = np.where(b.obs["ct_low"].isin(DEV_LABELS), "developing",
                                     np.where(b.obs["ct_low"].astype(str).str.contains("Plasma"), "plasma", "mature"))
     # cluster-level vote wins where the cluster is a clear developing-B cluster
@@ -96,7 +87,6 @@ def main():
     within = comp.div(comp.sum(axis=1), axis=0).add_prefix("frac_of_B_")
     pd.concat([comp.add_prefix("n_"), frac, within], axis=1).to_csv(OUT / "compartment_per_sample.csv")
 
-    # --- mature B + plasma: scVI integration and subclustering
     m = b[b.obs["compartment"].isin(["mature", "plasma"])].copy()
     lm = ln[m.obs_names].copy()
     m.layers["counts"] = m.X.copy()
@@ -117,7 +107,6 @@ def main():
     for r in (0.6, 1.0, 1.5):
         sc.tl.leiden(m, resolution=r, key_added=f"leiden_{r}", flavor="igraph", n_iterations=2, random_state=0)
 
-    # attach BCR features
     m.obs = m.obs.join(bcr[["isotype", "isotype_sub", "switched", "shm", "clone_id", "v_gene", "has_heavy"]],
                        how="left")
     m.obs["isotype"] = m.obs["isotype"].fillna("none").astype("category")
@@ -130,7 +119,6 @@ def main():
     for c in ["isotype_sub", "clone_id", "v_gene"]:
         m.obs[c] = m.obs[c].fillna("none").astype(str).astype("category")
 
-    # cluster summaries for annotation at resolution 1.0
     key = "leiden_1.0"
     for name, genes in MARKERS.items():
         genes = [g for g in genes if g in m.var_names]

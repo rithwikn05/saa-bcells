@@ -1,13 +1,4 @@
-"""BCR repertoire: one row per B cell, clones defined across timepoints per patient,
-somatic hypermutation against IMGT germlines, per-sample repertoire summaries.
-
-Outputs (results/bcr/):
-  bcr_cells.parquet     one row per cell: sample, patient, barcode, heavy/light chain calls,
-                        isotype, SHM, patient-level clone id
-  bcr_sample_stats.csv  per-sample diversity, clonality, isotype mix, SHM, CDR3 length
-  ighv_usage.csv        per-sample IGHV gene frequencies
-"""
-import re
+"""BCR repertoire: per-cell calls, clones across timepoints, SHM against IMGT germlines."""
 import sys
 from pathlib import Path
 
@@ -18,7 +9,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 sys.path.insert(0, str(ROOT / "scripts"))
-from common import RES, canonical_sample, load_sample_meta  # noqa: E402
+from common import RES, canonical_sample, load_sample_meta
 
 # RES follows SMOKE_DOWNSTREAM, so 08's calls to sample_stats() in a smoke run stay out of results/
 OUT = RES / "bcr"

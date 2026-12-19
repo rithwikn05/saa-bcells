@@ -1,27 +1,17 @@
-"""Do B-cell findings track the effector-memory CD8+ T-cell expansion Wu et al. described?
-
-Per sample:
-  CD8 side: CD8 TEM/TEMRA fraction of all T cells and of all cells (CellTypist majority vote),
-            and TCR clonality of CD8 TEM/TEMRA cells (TRB-defined clonotypes joined to GEX)
-  B side:   state fractions within mature B (05_states), BCR clonality, fraction of BCR cells in
-            expanded clones, clone-level SHM of switched clones
-Correlated per patient at baseline and as paired change (Spearman, bootstrap CI, BH).
-
-Outputs: results/cd8_link/*.csv, figures/cd8_link.png
-"""
+"""Do B-cell findings track the effector-memory CD8+ T-cell expansion Wu et al. described?"""
 import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, PROC, RAW, RES, canonical_sample, load_sample_meta  # noqa: E402
-from stats_utils import bh, spearman  # noqa: E402
+from common import FIG, PROC, RAW, RES, canonical_sample, load_sample_meta
+from stats_utils import bh, spearman
 
 OUT = RES / "cd8_link"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -85,7 +75,6 @@ def main():
             rows[s] = dict(cd8tem_tcr_clonality=c, cd8tem_frac_expanded=e, n_cd8tem_tcr=len(g))
     feat = feat.join(pd.DataFrame(rows).T)
 
-    # B-cell features
     # state shares over resolved mature B + plasma cells, as in 05b_composition.py
     comp = pd.read_csv(RES / "composition" / "composition_per_sample.csv", index_col=0)
     keep = {"Developing B, % of B lineage": "Bfrac_developing_of_B",
@@ -117,7 +106,6 @@ def main():
     res.sort_values("p_spearman").to_csv(OUT / "b_vs_cd8_correlations.csv", index=False)
     print(res.sort_values("p_spearman").head(20).round(3).to_string())
 
-    # figure: top 3 correlations
     top = res.sort_values("p_spearman").head(3)
     fig, axes = plt.subplots(1, 3, figsize=(16, 4.8))
     for ax, (_, r) in zip(axes, top.iterrows()):

@@ -1,15 +1,4 @@
-"""A compact re-implementation of Milo (Dann et al., Nat Biotech 2022) in numpy.
-
-1. neighbourhoods: refined sampling of index cells on a kNN graph of a latent space
-   (each sampled cell is replaced by the cell nearest the median of its neighbours' positions);
-   a neighbourhood is the index cell plus its k nearest neighbours.
-2. counts: cells of each sample in each neighbourhood.
-3. test: negative-binomial GLM per neighbourhood, offset log(cells per sample), dispersion
-   estimated on a grid with empirical-Bayes shrinkage toward the common value (as edgeR's
-   weighted likelihood does), likelihood-ratio test for one coefficient.
-4. spatial FDR: weighted Benjamini-Hochberg with weight = 1 / (distance to the k-th neighbour
-   of the index cell), Milo's 'k-distance' weighting.
-"""
+"""A compact re-implementation of Milo (Dann et al., Nat Biotech 2022) in numpy."""
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp

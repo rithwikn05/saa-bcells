@@ -1,30 +1,16 @@
-"""Sample-level composition of the B lineage, with effect sizes and bootstrap 95% CIs.
-
-Two denominators, because aplasia empties the marrow of most haematopoietic cells and so
-inflates every lymphocyte's share of the total:
-  - share of all QC cells in the sample
-  - share within the B lineage: developing B of all B-lineage cells, and each mature state's
-    share of mature B + plasma cells (states from 05_states.py, contaminant clusters removed)
-Tests, the same as Milo and pseudobulk, plus one that is free of the library batch:
-  T1 SAA baseline vs HD               T2 paired post - pre (post = 6M, else 3M)
-  T3 post-pre change, good vs poor    T4 baseline, good vs poor
-  T5 6M, good vs poor (all 6M libraries share one batch)
-  S  Spearman of the post-pre change with the therapeutic score
-Outputs: results/composition/composition_per_sample.csv, composition_tests.csv,
-         figures/composition_states.png
-"""
+"""Sample-level composition of the B lineage, with effect sizes and bootstrap 95% CIs."""
 import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, RES, load_sample_meta  # noqa: E402
-from stats_utils import bh, paired, spearman, two_group  # noqa: E402
+from common import FIG, RES, load_sample_meta
+from stats_utils import bh, paired, spearman, two_group
 
 OUT = RES / "composition"
 OUT.mkdir(parents=True, exist_ok=True)

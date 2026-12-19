@@ -1,18 +1,15 @@
-"""Study design at a glance: which patient has which marrow sample, BCR data, response group and
-therapeutic score. Shows the sample (patient x timepoint) vs covariate structure used by MrVI.
-Output: figures/study_design.png, results/sample_inventory.csv
-"""
+"""Study design figure and sample inventory."""
 import sys
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import FIG, RES, load_sample_meta  # noqa: E402
+from common import FIG, RES, load_sample_meta
 
 
 def main():

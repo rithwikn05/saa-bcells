@@ -1,13 +1,4 @@
-"""Recover which sample each numeric barcode suffix (_1.._45) in the merged GEO matrix is.
-
-Hypothesis: suffix k is the k-th BM sample in GEO series-matrix title order.
-Two independent checks:
-  1. cell count per suffix == Cell Ranger 'estimated number of cells' for that sample
-     (Supplementary Data 4, MOESM6)
-  2. bare barcodes of suffix k overlap the TCR+BCR contig barcodes of that sample far more
-     than any other sample's (VDJ and GEX libraries share the GEM well)
-Writes data/processed/suffix_to_sample.csv only if both checks agree for every suffix.
-"""
+"""Recover which sample each numeric barcode suffix (_1.._45) in the merged GEO matrix is."""
 import gzip
 import sys
 from pathlib import Path
@@ -16,8 +7,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import PROC, RAW, canonical_sample, library_id  # noqa: E402
-from xlsx_util import read_sheet  # noqa: E402
+from common import PROC, RAW, canonical_sample, library_id
+from xlsx_util import read_sheet
 
 
 def main():

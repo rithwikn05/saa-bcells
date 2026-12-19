@@ -1,18 +1,4 @@
-"""Reading the MrVI sample distances that 07_mrvi.py saved, for the instructor's three questions:
-do the counterfactual sample profiles cluster by pre- vs post-treatment, disease vs control, or
-response?
-
-  1. Ward clustering (k = 2..4) of each distance matrix, compared with each label by ARI. The
-     average linkage in 07 only splits off single outlying samples here, so its ARIs are all ~0.
-  2. The first two PCoA axes of the all-cells distances, correlated (Spearman) with sample
-     features, to say what each axis follows.
-  3. Each patient's distance from their own baseline to their post sample (6M, else 3M),
-     compared between good and poor responders and against the therapeutic score. Both groups
-     cross the same baseline-to-post library change, so the comparison is batch-safe.
-
-Output: results/mrvi/ward_cluster_agreement.csv, pcoa_axes.csv, pcoa_axis_correlations.csv,
-        patient_shift_distance.csv, patient_shift_tests.csv
-"""
+"""Whether the MrVI sample distances follow treatment, disease or response."""
 import sys
 from pathlib import Path
 
@@ -24,21 +10,11 @@ from scipy.spatial.distance import squareform
 from sklearn.metrics import adjusted_rand_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import PROC, RES  # noqa: E402
-from stats_utils import bh, spearman, two_group  # noqa: E402
+from common import PROC, RES, pcoa
+from stats_utils import bh, spearman, two_group
 
 OUT = RES / "mrvi"
 LABELS = ["condition", "phase", "response_group", "patient"]
-
-
-def pcoa(D, k=2):
-    n = len(D)
-    J = np.eye(n) - 1.0 / n
-    B = -0.5 * J @ (D ** 2) @ J
-    w, V = np.linalg.eigh(B)
-    o = np.argsort(w)[::-1]
-    w, V = w[o], V[:, o]
-    return V[:, :k] * np.sqrt(np.maximum(w[:k], 0)), w[:k] / w[w > 0].sum()
 
 
 def sample_features(info):

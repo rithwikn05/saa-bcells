@@ -1,6 +1,4 @@
-"""Effect sizes with bootstrap 95% CIs, so small-n comparisons are reported as estimates,
-not just p-values (the proposal's stated plan for n = 20 patients). Bootstraps are vectorized:
-one (B x n) index draw per call."""
+"""Effect sizes with bootstrap 95% CIs, vectorized over resamples."""
 import numpy as np
 import pandas as pd
 from scipy import stats

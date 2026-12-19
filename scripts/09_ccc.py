@@ -1,29 +1,18 @@
-"""Cell-cell communication with B states included (extends Wu et al., whose CCC centred on T/NK
-cells and HSPCs). LIANA consensus ranking run per sample, then per-interaction contrasts across
-samples, so each interaction gets an effect size with patient-level uncertainty:
-  SAA baseline vs HD, paired post vs pre, and the post-pre change in good vs poor responders.
-
-Cell groups: B states from 05_states (mature B + plasma), developing B, and coarse non-B types
-from CellTypist (majority vote): CD4 naive/CM, CD4 effector/memory, Treg, CD8 naive/CM,
-CD8 effector memory (TEM/TEMRA), NK, monocytes, DCs, HSPC/progenitors. Each group is capped at
-CAP cells per sample to bound compute.
-
-Outputs: results/ccc/liana_by_sample.csv, results/ccc/ccc_contrasts.csv, figures/ccc_*.png
-"""
+"""Cell-cell communication with B states included: LIANA per sample, contrasts across samples."""
 import sys
 from pathlib import Path
 
 import liana as li
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-import scanpy as sc  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import scanpy as sc
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import DOUBLET_SCORE_MAX, FIG, PROC, RES, load_sample_meta  # noqa: E402
-from stats_utils import bh, paired, two_group  # noqa: E402
+from common import DOUBLET_SCORE_MAX, FIG, PROC, RES, load_sample_meta
+from stats_utils import bh, paired, two_group
 
 OUT = RES / "ccc"
 OUT.mkdir(parents=True, exist_ok=True)
