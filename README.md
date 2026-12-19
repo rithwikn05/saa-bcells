@@ -174,5 +174,3 @@ of tests.
 `milo.py` is our own numpy implementation of Milo (refined neighbourhood sampling on the kNN
 graph, a negative-binomial GLM per neighbourhood with an empirical-Bayes-shrunk dispersion, and
 k-distance-weighted spatial FDR), checked against simulated data for calibration.
-`make_report_pdf.py` typesets `REPORT.md` as a PDF; it reads the markdown and never edits it, and
-needs Chrome, which does the printing.

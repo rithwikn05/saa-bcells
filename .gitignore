@@ -9,6 +9,9 @@ __pycache__/
 # Produced by the pipeline, reported in the write-up: regenerate, don't commit.
 results/
 figures/
+
+# The write-up itself is kept out of the code repository.
+REPORT.md
 REPORT.pdf
 
 results_smoke/
